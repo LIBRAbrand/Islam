@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Dhikr — Matin & Soir</title>
+<link rel="icon" href="data:,">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lateef:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap');
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #08150F; }
+  #root { min-height: 100vh; }
+  button { font: inherit; cursor: pointer; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useCallback } = React;
+
+// ---------- Data ----------
+const MATIN_ITEMS = [
+  { id: "fajr", type: "check", title: "Prière du Fajr à l'heure", note: "Le pilier fondamental de ta journée." },
+  {
+    id: "kursi-matin", type: "check", title: "Ayat Al-Kursi",
+    arabic: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+    translit: "Allahu la ilaha illa huwa, al-Hayyu-l-Qayyum. La ta'khudhuhu sinatun wa la nawm. Lahu ma fis-samawati wa ma fil-ard. Man dhal-ladhi yashfa'u 'indahu illa bi-idhnih. Ya'lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bi shay'in min 'ilmihi illa bima sha'. Wasi'a kursiyyuhus-samawati wal-ard, wa la ya'uduhu hifdhuhuma, wa huwal-'Aliyyul-'Adhim.",
+    note: "Sourate Al-Baqara, v. 255 — protection assurée pour toute la journée.",
+  },
+  { id: "ikhlas-matin", type: "counter", target: 3, title: "Sourate Al-Ikhlas", note: "3 fois" },
+  { id: "falaq-matin", type: "counter", target: 3, title: "Sourate Al-Falaq", note: "3 fois" },
+  { id: "nas-matin", type: "counter", target: 3, title: "Sourate An-Nas", note: "3 fois" },
+  {
+    id: "dua-savoir", type: "check", title: "Dua pour le savoir et la subsistance",
+    arabic: "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا",
+    translit: "Allahumma inni as'aluka 'ilman nafi'an, wa rizqan tayyiban, wa 'amalan mutaqabbalan.",
+    note: "Ô Allah, je Te demande un savoir utile, une subsistance pure et bonne, et une œuvre acceptée.",
+  },
+  {
+    id: "dua-protection", type: "counter", target: 3, title: "Dua de protection totale",
+    arabic: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+    translit: "Bismillah alladhi la yadurru ma'as-mihi shay'un fil-ardi wa la fis-sama'i wa huwa as-sami'ul-'alim.",
+    note: "Au nom d'Allah, rien ne peut nuire ni sur terre ni au ciel. 3 fois.",
+  },
+  {
+    id: "istighfar", type: "counter", target: 100, title: "Istighfar",
+    arabic: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", translit: "Astaghfirullah wa atubu ilayh",
+    note: "Ouvre les portes des opportunités et amène la subsistance. 100 fois.",
+  },
+  {
+    id: "subhanallahi", type: "counter", target: 100, title: "Glorification",
+    arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", translit: "SubhanAllahi wa bihamdihi", note: "100 fois",
+  },
+  {
+    id: "tahlil", type: "counter", target: 100, title: "Attestation d'unicité",
+    arabic: "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+    translit: "La ilaha illa Allah, wahdahu la sharika lah, lahul-mulk wa lahul-hamd, wa huwa 'ala kulli shay'in qadir",
+    note: "10 ou 100 fois — objectif fixé à 100.",
+  },
+];
+
+const SOIR_ITEMS = [
+  {
+    id: "kursi-soir", type: "counter", target: 3, title: "Ayat Al-Kursi",
+    arabic: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+    translit: "Allahu la ilaha illa huwa, al-Hayyu-l-Qayyum. La ta'khudhuhu sinatun wa la nawm. Lahu ma fis-samawati wa ma fil-ard. Man dhal-ladhi yashfa'u 'indahu illa bi-idhnih. Ya'lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bi shay'in min 'ilmihi illa bima sha'. Wasi'a kursiyyuhus-samawati wal-ard, wa la ya'uduhu hifdhuhuma, wa huwal-'Aliyyul-'Adhim.",
+    note: "3 fois — protection assurée pour toute la journée.",
+  },
+  { id: "ikhlas-soir", type: "counter", target: 3, title: "Sourate Al-Ikhlas", note: "3 fois" },
+  { id: "falaq-soir", type: "counter", target: 3, title: "Sourate Al-Falaq", note: "3 fois" },
+  { id: "nas-soir", type: "counter", target: 3, title: "Sourate An-Nas", note: "3 fois" },
+  { id: "baqara-fin", type: "check", title: "Les deux derniers versets d'Al-Baqara", note: "Versets 285-286." },
+  { id: "mulk", type: "check", title: "Sourate Al-Mulk", note: "La Royauté (chapitre 67) — à lire ou écouter avant d'éteindre. Elle protège et apporte la lumière." },
+  { id: "subhanallah", type: "counter", target: 33, title: "SubhanAllah", note: "33 fois — dhikr de la force, au moment de se coucher." },
+  { id: "alhamdulillah", type: "counter", target: 33, title: "Alhamdulillah", note: "33 fois" },
+  { id: "allahuakbar", type: "counter", target: 34, title: "Allahu Akbar", note: "34 fois" },
+];
+
+const ROUTINES = {
+  matin: { label: "Matin", emoji: "☀️", items: MATIN_ITEMS, accent: "#C9A227" },
+  soir: { label: "Soir", emoji: "🌙", items: SOIR_ITEMS, accent: "#8FB4A3" },
+};
+
+// ---------- Storage (localStorage — persiste sur cet appareil/navigateur) ----------
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const safeGet = (key) => {
+  try {
+    const v = localStorage.getItem("dhikr:" + key);
+    return v ? JSON.parse(v) : null;
+  } catch { return null; }
+};
+const safeSet = (key, value) => {
+  try { localStorage.setItem("dhikr:" + key, JSON.stringify(value)); } catch {}
+};
+
+// ---------- UI bits ----------
+function ProgressRing({ done, total, accent }) {
+  const pct = total === 0 ? 0 : done / total;
+  const r = 22, c = 2 * Math.PI * r;
+  return (
+    <svg width="56" height="56" viewBox="0 0 56 56" style={{ flexShrink: 0 }}>
+      <circle cx="28" cy="28" r={r} stroke="#1B2E27" strokeWidth="5" fill="none" />
+      <circle cx="28" cy="28" r={r} stroke={accent} strokeWidth="5" fill="none"
+        strokeDasharray={c} strokeDashoffset={c * (1 - pct)} strokeLinecap="round"
+        transform="rotate(-90 28 28)" style={{ transition: "stroke-dashoffset 400ms ease" }} />
+      <text x="28" y="33" textAnchor="middle" fontSize="14" fill="#F5EFE0" fontFamily="Poppins, sans-serif">
+        {Math.round(pct * 100)}%
+      </text>
+    </svg>
+  );
+}
+
+function CheckItem({ item, done, onToggle, accent }) {
+  return (
+    <button onClick={onToggle} style={{
+      width: "100%", textAlign: "left", borderRadius: 16, padding: 16, marginBottom: 12,
+      border: `1px solid ${done ? accent : "#1F332C"}`, background: done ? accent + "1A" : "#132420",
+      transition: "all 200ms",
+    }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+        <div style={{
+          marginTop: 2, width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center",
+          justifyContent: "center", flexShrink: 0, border: `2px solid ${done ? accent : "#3A544A"}`,
+          background: done ? accent : "transparent",
+        }}>
+          {done && <span style={{ color: "#0B1F19", fontWeight: 900, fontSize: 13 }}>✓</span>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ margin: 0, fontWeight: 500, color: done ? accent : "#F5EFE0", fontFamily: "Poppins, sans-serif" }}>{item.title}</p>
+          {item.arabic && <p dir="rtl" style={{ margin: "6px 0 0", textAlign: "right", fontSize: 19, color: "#D8CBA8", fontFamily: "Lateef, serif" }}>{item.arabic}</p>}
+          {item.translit && <p style={{ margin: "4px 0 0", fontSize: 12, fontStyle: "italic", color: "#8FA69B" }}>{item.translit}</p>}
+          {item.note && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#6E877C" }}>{item.note}</p>}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function CounterItem({ item, count, onTap, onReset, accent }) {
+  const done = count >= item.target;
+  const pct = Math.min(1, count / item.target);
+  return (
+    <div style={{
+      borderRadius: 16, padding: 16, marginBottom: 12,
+      border: `1px solid ${done ? accent : "#1F332C"}`, background: done ? accent + "1A" : "#132420",
+    }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ margin: 0, fontWeight: 500, color: done ? accent : "#F5EFE0", fontFamily: "Poppins, sans-serif" }}>{item.title}</p>
+          {item.arabic && <p dir="rtl" style={{ margin: "6px 0 0", textAlign: "right", fontSize: 19, color: "#D8CBA8", fontFamily: "Lateef, serif" }}>{item.arabic}</p>}
+          {item.translit && <p style={{ margin: "4px 0 0", fontSize: 12, fontStyle: "italic", color: "#8FA69B" }}>{item.translit}</p>}
+          {item.note && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#6E877C" }}>{item.note}</p>}
+          <div style={{ width: "100%", height: 6, borderRadius: 999, marginTop: 12, overflow: "hidden", background: "#1B2E27" }}>
+            <div style={{ height: "100%", borderRadius: 999, width: `${pct * 100}%`, background: accent, transition: "width 200ms ease" }} />
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0 }}>
+          <button onClick={onTap} disabled={done} style={{
+            width: 64, height: 64, borderRadius: "50%", display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", fontWeight: 600,
+            border: `2px solid ${done ? accent : "#3A544A"}`, background: done ? accent : "transparent",
+            color: done ? "#0B1F19" : "#F5EFE0", fontFamily: "Poppins, sans-serif",
+          }}>
+            {done ? <span style={{ fontSize: 20, fontWeight: 900 }}>✓</span> : (
+              <>
+                <span style={{ fontSize: 18, lineHeight: 1 }}>{count}</span>
+                <span style={{ fontSize: 10, opacity: 0.6, lineHeight: 1, marginTop: 4 }}>/{item.target}</span>
+              </>
+            )}
+          </button>
+          {count > 0 && (
+            <button onClick={onReset} style={{ opacity: 0.5, color: "#8FA69B", background: "none", border: "none", fontSize: 13 }}>↺ reset</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DhikrApp() {
+  const [screen, setScreen] = useState("home");
+  const [progress, setProgress] = useState({});
+  const [streak, setStreak] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const [greeting, setGreeting] = useState("");
+
+  useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(hour < 12 ? "As-salamu alaykum, bon matin" : hour < 18 ? "As-salamu alaykum" : "As-salamu alaykum, bonne soirée");
+  }, []);
+
+  useEffect(() => {
+    const stored = safeGet(`progress:${todayKey()}`);
+    setProgress(stored || {});
+    const streakData = safeGet("streak");
+    setStreak(streakData?.count || 0);
+    setLoaded(true);
+  }, []);
+
+  const persist = useCallback((next) => {
+    setProgress(next);
+    safeSet(`progress:${todayKey()}`, next);
+  }, []);
+
+  const allItems = [...MATIN_ITEMS, ...SOIR_ITEMS];
+
+  const updateStreakIfComplete = useCallback((next) => {
+    const allDone = allItems.every((it) => it.type === "check" ? next[it.id] === true : (next[it.id] || 0) >= it.target);
+    if (allDone) {
+      const streakData = safeGet("streak") || { count: 0, lastDate: null };
+      if (streakData.lastDate !== todayKey()) {
+        const newStreak = { count: (streakData.count || 0) + 1, lastDate: todayKey() };
+        safeSet("streak", newStreak);
+        setStreak(newStreak.count);
+      }
+    }
+  }, [allItems]);
+
+  const toggleCheck = (id) => {
+    const next = { ...progress, [id]: !progress[id] };
+    persist(next);
+    updateStreakIfComplete(next);
+  };
+  const incrementCounter = (id, target) => {
+    const cur = progress[id] || 0;
+    const next = { ...progress, [id]: Math.min(target, cur + 1) };
+    persist(next);
+    updateStreakIfComplete(next);
+  };
+  const resetCounter = (id) => {
+    const next = { ...progress, [id]: 0 };
+    persist(next);
+  };
+  const doneCount = (items) => items.filter((it) => it.type === "check" ? progress[it.id] === true : (progress[it.id] || 0) >= it.target).length;
+
+  const bgStyle = { minHeight: "100vh", width: "100%", background: "radial-gradient(circle at 50% -10%, #16342B 0%, #0B1F19 55%, #08150F 100%)" };
+
+  if (!loaded) {
+    return <div style={{ ...bgStyle, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <p style={{ color: "#F5EFE0", fontFamily: "Poppins, sans-serif" }}>...</p>
+    </div>;
+  }
+
+  if (screen === "home") {
+    return (
+      <div style={{ ...bgStyle, display: "flex", flexDirection: "column", alignItems: "center", padding: "40px 24px" }}>
+        <div style={{ width: "100%", maxWidth: 384, display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, marginBottom: 4, opacity: 0.8 }}>
+            <span>🔥</span>
+            <span style={{ color: "#C9A227", fontFamily: "Poppins, sans-serif", fontSize: 13 }}>{streak} jour{streak > 1 ? "s" : ""} de suite</span>
+          </div>
+          <h1 style={{ textAlign: "center", marginTop: 24, color: "#F5EFE0", fontFamily: "'Cormorant Garamond', serif", fontStyle: "italic", fontWeight: 600, fontSize: 30 }}>{greeting}</h1>
+          <p style={{ textAlign: "center", marginTop: 8, marginBottom: 40, color: "#8FA69B", fontFamily: "Poppins, sans-serif", fontSize: 13 }}>Choisis ta routine</p>
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 16 }}>
+            {Object.entries(ROUTINES).map(([key, r]) => {
+              const done = doneCount(r.items), total = r.items.length;
+              return (
+                <button key={key} onClick={() => setScreen(key)} style={{
+                  width: "100%", borderRadius: 24, padding: 20, display: "flex", alignItems: "center", gap: 16,
+                  border: `1px solid ${done === total ? r.accent : "#1F332C"}`, background: "#122420",
+                }}>
+                  <div style={{ width: 56, height: 56, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: r.accent + "22", fontSize: 26 }}>{r.emoji}</div>
+                  <div style={{ flex: 1, textAlign: "left" }}>
+                    <p style={{ margin: 0, color: "#F5EFE0", fontFamily: "Poppins, sans-serif", fontWeight: 600, fontSize: 17 }}>{r.label}</p>
+                    <p style={{ margin: 0, color: "#6E877C", fontFamily: "Poppins, sans-serif", fontSize: 12 }}>{done}/{total} étapes faites</p>
+                  </div>
+                  <ProgressRing done={done} total={total} accent={r.accent} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <p style={{ marginTop: 32, textAlign: "center", opacity: 0.4, color: "#8FA69B", fontFamily: "Poppins, sans-serif", fontSize: 11 }}>Qu'Allah accepte de nous tous</p>
+      </div>
+    );
+  }
+
+  const routine = ROUTINES[screen];
+  const done = doneCount(routine.items), total = routine.items.length, complete = done === total;
+
+  return (
+    <div style={{ ...bgStyle, display: "flex", flexDirection: "column", alignItems: "center", padding: "24px 20px" }}>
+      <div style={{ width: "100%", maxWidth: 384 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+          <button onClick={() => setScreen("home")} style={{ width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "#132420", border: "none", color: "#F5EFE0", fontSize: 18 }}>‹</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>{routine.emoji}</span>
+            <span style={{ color: "#F5EFE0", fontFamily: "Poppins, sans-serif", fontWeight: 600, fontSize: 16 }}>{routine.label}</span>
+          </div>
+          <ProgressRing done={done} total={total} accent={routine.accent} />
+        </div>
+        {complete && (
+          <div style={{ borderRadius: 16, padding: 16, marginBottom: 16, textAlign: "center", border: `1px solid ${routine.accent}`, background: routine.accent + "1A" }}>
+            <p style={{ margin: 0, color: routine.accent, fontFamily: "Poppins, sans-serif", fontWeight: 600, fontSize: 14 }}>Routine terminée — qu'Allah l'accepte 🤍</p>
+          </div>
+        )}
+        <div style={{ paddingBottom: 24 }}>
+          {routine.items.map((item) => item.type === "check" ? (
+            <CheckItem key={item.id} item={item} done={progress[item.id] === true} onToggle={() => toggleCheck(item.id)} accent={routine.accent} />
+          ) : (
+            <CounterItem key={item.id} item={item} count={progress[item.id] || 0} onTap={() => incrementCounter(item.id, item.target)} onReset={() => resetCounter(item.id)} accent={routine.accent} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<DhikrApp />);
+</script>
+</body>
+</html>
